@@ -191,7 +191,7 @@ func dotted(_ parts: [String], gap: String = " ") -> String {
 
 enum PlayerControlId: String {
     case prev, skipBack, playPause, skipForward, next
-    case speed, chapters, episodes, queue, subtitles, audio, cast, castDevices, quality, zoom, info
+    case speed, chapters, episodes, queue, subtitles, audio, cast, aiCompanion, castDevices, quality, zoom, info
     case channels, favorite, guide, syncplay, goLive, record, orientation, more
     case volume, fullscreen, floatOnTop
 
@@ -202,7 +202,7 @@ enum PlayerControlId: String {
         case .cast: return "castAndCrew"
         case .castDevices: return "cast"
         case .syncplay: return "syncPlay"
-        case .speed, .chapters, .episodes, .queue, .subtitles, .audio, .quality, .zoom, .info,
+        case .speed, .chapters, .episodes, .queue, .subtitles, .audio, .aiCompanion, .quality, .zoom, .info,
             .favorite, .orientation, .volume, .fullscreen, .floatOnTop:
             return rawValue
         case .prev, .skipBack, .playPause, .skipForward, .next, .channels, .guide, .goLive,
@@ -226,6 +226,7 @@ enum PlayerControlId: String {
         case .subtitles: return "captions.bubble"
         case .audio: return "speaker.wave.2"
         case .cast: return "person.2"
+        case .aiCompanion: return "sparkles"
         case .castDevices: return "tv.badge.wifi"
         case .quality: return "line.3.horizontal.decrease"
         case .zoom: return "arrow.up.left.and.arrow.down.right"
@@ -267,8 +268,8 @@ enum PlayerControlId: String {
         guard live else {
             let offered = [
                 .favorite, .speed, .chapters, .episodes, .queue, .subtitles, .audio, .cast,
-                .castDevices, .syncplay, .volume, .quality, .zoom, .orientation, .info, .fullscreen,
-                .floatOnTop,
+                .aiCompanion, .castDevices, .syncplay, .volume, .quality, .zoom, .orientation,
+                .info, .fullscreen, .floatOnTop,
             ].filter(has)
             // Walking the arrangement rather than the buttons is what drops the
             // switched-off ones, since those never appear in it.

@@ -26,6 +26,7 @@ Map<String, String> nativePlayerStrings(AppLocalizations l10n) => {
   'subtitles': l10n.subtitles,
   'audio': l10n.audio,
   'cast': l10n.castAndCrew,
+  'aiCompanion': 'AI Companion',
   'castDevices': l10n.cast,
   'quality': l10n.quality,
   'auto': l10n.auto,

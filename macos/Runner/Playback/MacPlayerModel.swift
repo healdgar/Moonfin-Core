@@ -580,6 +580,7 @@ final class MacPlayerModel {
             return !meta.subtitleTracks.isEmpty || (!meta.isLive && meta.canDownloadSubtitles)
         case .audio: return meta.audioTracks.count > 1
         case .cast: return meta.hasCast
+        case .aiCompanion: return !meta.isLive
         case .castDevices: return meta.canCast
         case .syncplay: return meta.syncPlay != nil || party != nil
         case .info: return !meta.infoSections.isEmpty
@@ -648,6 +649,7 @@ final class MacPlayerModel {
         case .episodes: panel == .episodes ? panel = nil : send(["event": "openEpisodes"])
         case .queue: panel == .episodes ? panel = nil : send(["event": "openQueue"])
         case .cast: toggle(.cast)
+        case .aiCompanion: send(["event": "openAiCompanion"])
         case .castDevices: send(["event": "openCast"])
         case .zoom:
             player.cycleZoomMode()

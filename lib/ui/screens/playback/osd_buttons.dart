@@ -26,6 +26,7 @@ enum OsdButton {
   subtitles('subtitles'),
   audio('audio'),
   castAndCrew('castAndCrew'),
+  aiCompanion('aiCompanion'),
   cast('cast'),
   // Follows the cast switch and sits beside it in the row, so it gets no
   // switch of its own.
@@ -69,6 +70,7 @@ enum OsdButton {
     OsdButton.subtitles => Icons.subtitles_outlined,
     OsdButton.audio => Icons.audiotrack_outlined,
     OsdButton.castAndCrew => Icons.people_outline_rounded,
+    OsdButton.aiCompanion => Icons.auto_awesome_rounded,
     OsdButton.cast => Icons.cast,
     OsdButton.castControls => Icons.cast_connected,
     OsdButton.volume => Icons.volume_up_rounded,
@@ -91,6 +93,7 @@ enum OsdButton {
     OsdButton.subtitles => l10n.subtitles,
     OsdButton.audio => l10n.audio,
     OsdButton.castAndCrew => l10n.castAndCrew,
+    OsdButton.aiCompanion => 'AI Companion',
     OsdButton.cast => l10n.cast,
     OsdButton.castControls => l10n.playerTooltipCastControls,
     OsdButton.volume => l10n.playerTooltipVolume,

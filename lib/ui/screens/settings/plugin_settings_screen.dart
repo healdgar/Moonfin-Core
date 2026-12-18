@@ -12,6 +12,7 @@ import '../../widgets/settings/clean_settings_typography.dart';
 import '../../widgets/settings/preference_tiles.dart';
 import '../../widgets/settings/settings_section_header.dart';
 import '../../../l10n/app_localizations.dart';
+import 'ai_companion_settings_card.dart';
 
 class PluginSettingsSection extends StatefulWidget {
   const PluginSettingsSection({super.key});
@@ -235,6 +236,10 @@ class _PluginSettingsSectionState extends State<PluginSettingsSection> {
                   _buildProfileGrid(l10n),
                   const SizedBox(height: 12),
                   _buildTransferCard(theme, l10n),
+                ],
+                if (_syncService.pluginAvailable) ...[
+                  const SizedBox(height: 16),
+                  const AiCompanionSettingsCard(),
                 ],
               ],
             ),

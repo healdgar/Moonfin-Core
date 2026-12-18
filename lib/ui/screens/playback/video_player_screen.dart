@@ -114,6 +114,7 @@ import '../../util/error_message.dart';
 import '../../../playback/media3_player_backend.dart';
 import '../../../util/system_ui.dart';
 import 'playback_takeover.dart';
+import 'ai_companion_panel.dart';
 import 'episode_browser.dart';
 import 'episode_browser_panel.dart';
 import 'kids_player_controls.dart';
@@ -6414,6 +6415,18 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               extent: secondaryExtent,
               tooltip: l10n.castAndCrew,
             ),
+          if (item is AggregatedItem &&
+              !_isPrerollQueueItem(item) &&
+              shows(OsdButton.aiCompanion))
+            OsdButton.aiCompanion: _controlButton(
+              Icons.auto_awesome_rounded,
+              onPressed: () {
+                unawaited(_showAiCompanion());
+              },
+              size: secondaryIconSize,
+              extent: secondaryExtent,
+              tooltip: 'AI Companion (X-Ray, Catch Up, Critic)',
+            ),
           if (!PlatformDetection.isTV && shows(OsdButton.cast))
             OsdButton.cast: _controlButton(
               Icons.cast,
@@ -8652,6 +8665,96 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
         scrollController.dispose();
       }
     }());
+    _showControls();
+  }
+
+  Future<void> _showAiCompanion() async {
+    final item = _queue.currentItem;
+    if (item is! AggregatedItem) return;
+
+    final client = _clientForItem(item);
+    final screenWidth = MediaQuery.of(context).size.width;
+    final useSidePanel = screenWidth >= 720;
+
+    void handleOpenItem(BuildContext routeContext, String targetItemId) {
+      if (_state.isPlaying) {
+        _manager.pause();
+      }
+      Navigator.of(routeContext).pop();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        context.push(Destinations.item(targetItemId, serverId: item.serverId));
+      });
+    }
+
+    if (useSidePanel) {
+      await showGeneralDialog<void>(
+        context: context,
+        barrierDismissible: true,
+        barrierLabel: 'AI Companion',
+        barrierColor: Colors.black38,
+        transitionDuration: const Duration(milliseconds: 220),
+        pageBuilder: (dialogCtx, _, _) {
+          return SafeArea(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: SizedBox(
+                  width: math.min(440, screenWidth * 0.42).clamp(360, 460).toDouble(),
+                  height: double.infinity,
+                  child: Material(
+                    color: Colors.transparent,
+                    elevation: 16,
+                    borderRadius: BorderRadius.circular(20),
+                    clipBehavior: Clip.antiAlias,
+                    child: AiCompanionPanel(
+                      client: client,
+                      itemId: item.id,
+                      title: item.name,
+                      getPositionTicks: () =>
+                          _state.position.inMicroseconds * 10,
+                      onOpenItem: (targetId) =>
+                          handleOpenItem(dialogCtx, targetId),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+        transitionBuilder: (ctx, anim, _, child) {
+          final slide = Tween<Offset>(
+            begin: const Offset(1, 0),
+            end: Offset.zero,
+          ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic));
+          return SlideTransition(position: slide, child: child);
+        },
+      );
+    } else {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (sheetCtx) {
+          return FractionallySizedBox(
+            heightFactor: 0.84,
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(20),
+              ),
+              child: AiCompanionPanel(
+                client: client,
+                itemId: item.id,
+                title: item.name,
+                getPositionTicks: () => _state.position.inMicroseconds * 10,
+                onOpenItem: (targetId) => handleOpenItem(sheetCtx, targetId),
+              ),
+            ),
+          );
+        },
+      );
+    }
     _showControls();
   }
 

@@ -264,6 +264,7 @@ class NativeApplePlayerBackend
       case 'setZoomMode':
       case 'openCast':
       case 'openCastPerson':
+      case 'openAiCompanion':
       case 'minimize':
       case 'stillWatchingContinue':
       case 'stillWatchingStop':

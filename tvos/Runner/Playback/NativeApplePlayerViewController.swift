@@ -1252,6 +1252,7 @@ final class NativeApplePlayerViewController: UIViewController {
         case .subtitles: return !subtitleTracks.isEmpty || (!isLive && canDownloadSubtitles)
         case .audio: return audioTracks.count > 1
         case .cast: return hasCast
+        case .aiCompanion: return !isLive
         case .castDevices: return canCast
         case .syncplay: return syncPlay != nil || party != nil
         case .orientation: return orientationLock != nil
@@ -2341,6 +2342,8 @@ final class NativeApplePlayerViewController: UIViewController {
             presentAudioMenu()
         case .cast:
             presentCastPanel()
+        case .aiCompanion:
+            send(["event": "openAiCompanion"])
         case .quality:
             presentQualityMenu()
         case .zoom:
