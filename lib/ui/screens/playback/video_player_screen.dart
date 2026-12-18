@@ -8673,88 +8673,24 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     if (item is! AggregatedItem) return;
 
     final client = _clientForItem(item);
-    final screenWidth = MediaQuery.of(context).size.width;
-    final useSidePanel = screenWidth >= 720;
 
-    void handleOpenItem(BuildContext routeContext, String targetItemId) {
-      if (_state.isPlaying) {
-        _manager.pause();
-      }
-      Navigator.of(routeContext).pop();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        context.push(Destinations.item(targetItemId, serverId: item.serverId));
-      });
-    }
-
-    if (useSidePanel) {
-      await showGeneralDialog<void>(
-        context: context,
-        barrierDismissible: true,
-        barrierLabel: 'AI Companion',
-        barrierColor: Colors.black38,
-        transitionDuration: const Duration(milliseconds: 220),
-        pageBuilder: (dialogCtx, _, _) {
-          return SafeArea(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: SizedBox(
-                  width: math.min(440, screenWidth * 0.42).clamp(360, 460).toDouble(),
-                  height: double.infinity,
-                  child: Material(
-                    color: Colors.transparent,
-                    elevation: 16,
-                    borderRadius: BorderRadius.circular(20),
-                    clipBehavior: Clip.antiAlias,
-                    child: AiCompanionPanel(
-                      client: client,
-                      itemId: item.id,
-                      title: item.name,
-                      getPositionTicks: () =>
-                          _state.position.inMicroseconds * 10,
-                      onOpenItem: (targetId) =>
-                          handleOpenItem(dialogCtx, targetId),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
-        transitionBuilder: (ctx, anim, _, child) {
-          final slide = Tween<Offset>(
-            begin: const Offset(1, 0),
-            end: Offset.zero,
-          ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic));
-          return SlideTransition(position: slide, child: child);
-        },
-      );
-    } else {
-      await showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (sheetCtx) {
-          return FractionallySizedBox(
-            heightFactor: 0.84,
-            child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(20),
-              ),
-              child: AiCompanionPanel(
-                client: client,
-                itemId: item.id,
-                title: item.name,
-                getPositionTicks: () => _state.position.inMicroseconds * 10,
-                onOpenItem: (targetId) => handleOpenItem(sheetCtx, targetId),
-              ),
-            ),
-          );
-        },
-      );
-    }
+    await showAiCompanionOverlay(
+      context: context,
+      client: client,
+      itemId: item.id,
+      title: item.name,
+      getPositionTicks: () => _state.position.inMicroseconds * 10,
+      onOpenItem: (routeContext, targetItemId) {
+        if (_state.isPlaying) {
+          _manager.pause();
+        }
+        Navigator.of(routeContext).pop();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          context.push(Destinations.item(targetItemId, serverId: item.serverId));
+        });
+      },
+    );
     _showControls();
   }
 

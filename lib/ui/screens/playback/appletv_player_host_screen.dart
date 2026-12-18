@@ -2091,89 +2091,19 @@ class _AppleTvPlayerHostScreenState extends State<AppleTvPlayerHostScreen>
     setState(() => _castTexture = texture);
 
     String? navigateToItemId;
-    final screenWidth = MediaQuery.of(context).size.width;
-    final useSidePanel = PlatformDetection.isTV || screenWidth >= 720;
 
     try {
-      if (useSidePanel) {
-        await showGeneralDialog<void>(
-          context: context,
-          barrierDismissible: true,
-          barrierLabel: 'AI Companion',
-          barrierColor: Colors.black38,
-          transitionDuration: const Duration(milliseconds: 220),
-          pageBuilder: (dialogCtx, _, _) {
-            final panelWidth = PlatformDetection.isTV
-                ? math.min(540.0, screenWidth * 0.44).clamp(420.0, 560.0)
-                : math.min(440.0, screenWidth * 0.42).clamp(360.0, 460.0);
-            return SafeArea(
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: Padding(
-                  padding: EdgeInsets.all(PlatformDetection.isTV ? 24 : 12),
-                  child: SizedBox(
-                    width: panelWidth.toDouble(),
-                    height: double.infinity,
-                    child: Material(
-                      color: Colors.transparent,
-                      elevation: 16,
-                      borderRadius: BorderRadius.circular(20),
-                      clipBehavior: Clip.antiAlias,
-                      child: AiCompanionPanel(
-                        client: client,
-                        itemId: item.id,
-                        title: item.name,
-                        getPositionTicks: () =>
-                            manager.state.position.inMicroseconds * 10,
-                        onOpenItem: (targetId) {
-                          navigateToItemId = targetId;
-                          Navigator.of(dialogCtx).pop();
-                        },
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-          transitionBuilder: (ctx, anim, _, child) {
-            final slide = Tween<Offset>(
-              begin: const Offset(1, 0),
-              end: Offset.zero,
-            ).animate(
-              CurvedAnimation(parent: anim, curve: Curves.easeOutCubic),
-            );
-            return SlideTransition(position: slide, child: child);
-          },
-        );
-      } else {
-        await showModalBottomSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Colors.transparent,
-          builder: (sheetCtx) {
-            return FractionallySizedBox(
-              heightFactor: 0.84,
-              child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(20),
-                ),
-                child: AiCompanionPanel(
-                  client: client,
-                  itemId: item.id,
-                  title: item.name,
-                  getPositionTicks: () =>
-                      manager.state.position.inMicroseconds * 10,
-                  onOpenItem: (targetId) {
-                    navigateToItemId = targetId;
-                    Navigator.of(sheetCtx).pop();
-                  },
-                ),
-              ),
-            );
-          },
-        );
-      }
+      await showAiCompanionOverlay(
+        context: context,
+        client: client,
+        itemId: item.id,
+        title: item.name,
+        getPositionTicks: () => manager.state.position.inMicroseconds * 10,
+        onOpenItem: (routeCtx, targetId) {
+          navigateToItemId = targetId;
+          Navigator.of(routeCtx).pop();
+        },
+      );
     } finally {
       if (mounted && !_exiting) {
         setState(() => _castTexture = null);

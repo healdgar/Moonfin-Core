@@ -1,3 +1,67 @@
+/// Default AI model for AI Watch Companion.
+const String kDefaultGeminiModel = 'gemini-4-hydrogen';
+
+/// Current supported multimodal AI models offered in the model picker
+/// (Gemini API + CometAPI OpenAI-compatible models).
+const List<String> kPreferredGeminiModels = [
+  'deepseek-v4.1-flash-1214',
+  'gemini-4-hydrogen',
+  'gemini-3.5-flash-lite',
+  'gemini-4-neon',
+  'gemini-4-carbon',
+];
+
+/// Returns true when a key looks like a CometAPI key (`sk-...`).
+bool isCometApiKey(String key) => key.trim().startsWith('sk-');
+
+/// Returns true when a model requires CometAPI routing (cannot be called
+/// directly on Google's Gemini API).
+bool modelRequiresCometApi(String modelId) {
+  final m = modelId.trim().toLowerCase();
+  return m.contains('deepseek');
+}
+
+/// Returns true for discontinued/legacy Gemini models that should not be
+/// selected by default or offered in the picker.
+bool isDeprecatedGeminiModel(String model) {
+  final m = model.trim().toLowerCase();
+  if (m.isEmpty) return true;
+  return m == 'gemini-2.5-flash' ||
+      m.startsWith('gemini-2.5-flash-') ||
+      m.startsWith('gemini-2.0-') ||
+      m.startsWith('gemini-1.5-') ||
+      m.startsWith('gemini-1.0-');
+}
+
+/// Human-friendly display label for an AI model ID.
+String aiModelDisplayName(String modelId) {
+  return switch (modelId.trim().toLowerCase()) {
+    'deepseek-v4.1-flash-1214' => 'DeepSeek V4.1 Flash (12-14)',
+    'deepseek-v4.1-flash' => 'DeepSeek V4.1 Flash',
+    'deepseek-v4.1-flash-nothinking' => 'DeepSeek V4.1 Flash (No Thinking)',
+    'gemini-4-hydrogen' => 'Gemini 4 Hydrogen',
+    'gemini-4-neon' => 'Gemini 4 Neon',
+    'gemini-4-carbon' => 'Gemini 4 Carbon',
+    'gemini-3.5-flash-lite' => 'Gemini 3.5 Flash-Lite',
+    _ => modelId,
+  };
+}
+
+/// Short subtitle shown in the model picker for known AI models.
+String? aiModelDescription(String modelId) {
+  return switch (modelId.trim().toLowerCase()) {
+    'deepseek-v4.1-flash-1214' =>
+      'CometAPI • Fast vision, zero-thinking X-Ray, 5–10x cheaper',
+    'deepseek-v4.1-flash' => 'CometAPI • Fast multimodal MoE',
+    'deepseek-v4.1-flash-nothinking' => 'CometAPI • Instant non-thinking vision',
+    'gemini-4-hydrogen' => 'Fast & accurate Gemini 4 (Gemini API or CometAPI)',
+    'gemini-4-neon' => 'Frontier intelligence & fast execution',
+    'gemini-4-carbon' => 'Strongest multimodal & deep reasoning',
+    'gemini-3.5-flash-lite' => 'Ultra-lightweight Gemini vision model',
+    _ => null,
+  };
+}
+
 class AiPersona {
   const AiPersona({
     required this.id,
@@ -31,6 +95,9 @@ class AiCompanionConfig {
     required this.hasPersonalKey,
     this.personalKeyHint,
     required this.hasServerFallback,
+    this.hasCometApiKey = false,
+    this.cometApiKeyHint,
+    this.hasServerCometFallback = false,
     required this.model,
     required this.availableModels,
     required this.defaultPersona,
@@ -43,23 +110,60 @@ class AiCompanionConfig {
   final bool hasPersonalKey;
   final String? personalKeyHint;
   final bool hasServerFallback;
+  final bool hasCometApiKey;
+  final String? cometApiKeyHint;
+  final bool hasServerCometFallback;
   final String model;
   final List<String> availableModels;
   final String defaultPersona;
   final List<AiPersona> personas;
 
+  bool get hasAnyCometKey => hasCometApiKey || hasServerCometFallback;
+  bool get hasAnyGeminiKey => hasPersonalKey || hasServerFallback;
+
   factory AiCompanionConfig.fromJson(Map<String, dynamic> json) {
+    final serverModels = (json['availableModels'] as List<dynamic>? ?? const [])
+        .map((e) => e.toString().trim())
+        .where((m) => m.isNotEmpty && !isDeprecatedGeminiModel(m))
+        .toList();
+
+    final mergedModels = <String>[
+      ...kPreferredGeminiModels,
+      for (final m in serverModels)
+        if (!kPreferredGeminiModels.contains(m)) m,
+    ];
+
+    final rawModel = (json['model'] as String?)?.trim() ?? '';
+    final resolvedModel = isDeprecatedGeminiModel(rawModel)
+        ? kDefaultGeminiModel
+        : rawModel;
+
+    if (!mergedModels.contains(resolvedModel)) {
+      mergedModels.insert(0, resolvedModel);
+    }
+
+    final hasPersonalKey = json['hasPersonalKey'] == true;
+    final hasServerFallback = json['hasServerFallback'] == true;
+    final hasCometApiKey = json['hasCometApiKey'] == true;
+    final hasServerCometFallback = json['hasServerCometFallback'] == true;
+
     return AiCompanionConfig(
       enabled: json['enabled'] == true,
-      ready: json['ready'] == true,
+      ready:
+          json['ready'] == true ||
+          hasPersonalKey ||
+          hasServerFallback ||
+          hasCometApiKey ||
+          hasServerCometFallback,
       allowUserKeys: json['allowUserKeys'] != false,
-      hasPersonalKey: json['hasPersonalKey'] == true,
+      hasPersonalKey: hasPersonalKey,
       personalKeyHint: json['personalKeyHint'] as String?,
-      hasServerFallback: json['hasServerFallback'] == true,
-      model: (json['model'] as String?) ?? 'gemini-2.5-flash',
-      availableModels: (json['availableModels'] as List<dynamic>? ?? const ['gemini-2.5-flash'])
-          .map((e) => e.toString())
-          .toList(),
+      hasServerFallback: hasServerFallback,
+      hasCometApiKey: hasCometApiKey,
+      cometApiKeyHint: json['cometApiKeyHint'] as String?,
+      hasServerCometFallback: hasServerCometFallback,
+      model: resolvedModel,
+      availableModels: mergedModels,
       defaultPersona: (json['defaultPersona'] as String?) ?? 'buddy',
       personas: (json['personas'] as List<dynamic>? ?? const [])
           .whereType<Map<String, dynamic>>()
@@ -143,8 +247,10 @@ class AiXRayResult {
     required this.actors,
     required this.positionSeconds,
     required this.frameCaptured,
+    this.framePreviewBase64,
     required this.castImagesMatched,
     required this.model,
+    this.elapsedMs,
   });
 
   final bool success;
@@ -153,10 +259,31 @@ class AiXRayResult {
   final List<AiXRayActor> actors;
   final int positionSeconds;
   final bool frameCaptured;
+  final String? framePreviewBase64;
   final int castImagesMatched;
   final String model;
+  final int? elapsedMs;
+
+  AiXRayResult copyWith({int? elapsedMs}) {
+    return AiXRayResult(
+      success: success,
+      error: error,
+      sceneSummary: sceneSummary,
+      actors: actors,
+      positionSeconds: positionSeconds,
+      frameCaptured: frameCaptured,
+      framePreviewBase64: framePreviewBase64,
+      castImagesMatched: castImagesMatched,
+      model: model,
+      elapsedMs: elapsedMs ?? this.elapsedMs,
+    );
+  }
 
   factory AiXRayResult.fromJson(Map<String, dynamic> json) {
+    final rawPreview =
+        (json['framePreviewBase64'] as String?) ??
+        (json['capturedFrameBase64'] as String?) ??
+        (json['frameBase64'] as String?);
     return AiXRayResult(
       success: json['success'] == true,
       error: json['error'] as String?,
@@ -167,8 +294,12 @@ class AiXRayResult {
           .toList(),
       positionSeconds: (json['positionSeconds'] as num?)?.toInt() ?? 0,
       frameCaptured: json['frameCaptured'] == true,
+      framePreviewBase64: (rawPreview != null && rawPreview.trim().isNotEmpty)
+          ? rawPreview.trim()
+          : null,
       castImagesMatched: (json['castImagesMatched'] as num?)?.toInt() ?? 0,
       model: (json['model'] as String?) ?? '',
+      elapsedMs: (json['elapsedMs'] as num?)?.toInt(),
     );
   }
 }
